@@ -145,7 +145,7 @@ Choose one in the settings panel (the cog at the top of the left rail), or with 
 | A terminal | Esc, Tab, Shift+Tab, Ctrl+C, the four arrows, 1 2 3, /, Backspace, and **sudo**, which opens a small floating terminal running `sudo -v` and brings up the keyboard for the password (useful where sudo's password timer is shared by all terminals, `timestamp_type=global`) |
 | A browser | Forward, reload, previous tab, next tab, new tab, close tab, reopen closed tab, address bar, find |
 
-It appears with those apps and goes away with others (`tablet-mode keys auto`, the default); `always` keeps it up everywhere, `off` never shows it. It takes 36 px of height while it is up.
+It appears with those apps and goes away with others (`tablet-mode keys auto`, the default); `always` keeps it up everywhere, `off` never shows it. It takes 36 px of height while it is up. With the plain `theme` look, which has no bottom bezel, the keys are a card of their own along the bottom between the rails, in your theme's colours like the rails, with only the keys (the pager, clock and meters belong to a controller look's band).
 
 **The pager.** The desktops are numbered keys at the left end of the bottom band: tap one to go there, hold one to take the focused window there. The one you are on is lit and empty ones are faint. The rails keep a previous and a next arrow as well, for stepping without looking.
 

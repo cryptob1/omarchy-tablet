@@ -349,6 +349,11 @@ Item {
   //                the address bar, find, smaller / larger text
   // `tablet-mode keys auto|always|off`: with the apps that have a set (the
   // default), always (the terminal set stands in elsewhere), or never.
+  // With the plain theme look there is no band to grow it from, so it is a
+  // card of its own along the bottom, between the rails (see themeKeys).
+  readonly property bool themeKeysRoom: noKeyboard && skin === null && !fullNow
+  readonly property bool themeKeysOn: keysShown && skin === null
+  readonly property int themeKeysHeight: compact ? 42 : 48
   property string keysPref: "auto"
   readonly property var terminalApps: ["com.mitchellh.ghostty", "foot", "footclient", "alacritty", "kitty", "org.wezfurlong.wezterm"]
   // The focused app's id. Kept through the moments when nothing has focus (a
@@ -364,7 +369,7 @@ Item {
   }
   readonly property bool keysShown: {
     var want = keysPref.trim()
-    if (!(barSkinned && !upright && slide === 1) || want === "off") return false
+    if (!((barSkinned || themeKeysRoom) && !upright && slide === 1) || want === "off") return false
     return want === "always" || keyContext !== ""
   }
   // THE TOP BAR, TUCKED AWAY. With the desktops, the battery and the time in
@@ -1793,12 +1798,18 @@ Item {
     implicitHeight: tall
     radius: corner >= 0.5 ? height / 2 : Math.max(4, height * corner)
     border.width: 1.5
-    border.color: skin ? Qt.alpha("black", 0.6) : Color.popups.border
-    gradient: Gradient {
+    border.color: skin ? Qt.alpha("black", 0.6) : (lit ? Color.accent : Color.popups.border)
+    // The theme look draws flat, like Omarchy's own buttons; a controller
+    // look gives the cap its moulding and a socket.
+    color: kcArea.pressed ? Qt.darker(kc.base, 1.3) : kc.base
+    gradient: skin ? kcMould : null
+    Gradient {
+      id: kcMould
       GradientStop { position: 0.0; color: kcArea.pressed ? Qt.darker(kc.base, 1.3) : Qt.tint(kc.base, Qt.alpha("white", 0.18)) }
       GradientStop { position: 1.0; color: kcArea.pressed ? Qt.tint(kc.base, Qt.alpha("white", 0.06)) : Qt.darker(kc.base, 1.4) }
     }
     Rectangle {       // its socket
+      visible: kc.skin !== null
       z: -1
       anchors.centerIn: parent
       width: parent.width + 6; height: parent.height + 6; radius: parent.radius + 3
@@ -3842,6 +3853,75 @@ Item {
         c.strokeStyle = "rgba(255,255,255,0.20)"
         c.lineWidth = bw
         c.stroke()
+      }
+    }
+  }
+
+  // THE KEY STRIP IN THE THEME LOOK. A card like the rails (the theme's
+  // colours, corner radius and border, the same gap to the screen edge),
+  // along the bottom between them, with only the keys: the pager, the clock
+  // and the meters belong to a controller look's band. Placed like the rails,
+  // by margins on the Overlay layer and under the same name (so touches on
+  // it stay out of bin/tablet-gestures, and it gets the rails' blur), with
+  // its room reserved by an empty surface a layer down (see THE RAILS
+  // RESERVE NOTHING THEMSELVES).
+  PanelWindow {
+    visible: themeKeys.visible
+    screen: themeKeys.screen
+    color: "transparent"
+    WlrLayershell.namespace: "omarchy-tablet-bar"
+    WlrLayershell.layer: WlrLayer.Top
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+    exclusiveZone: root.themeKeysHeight + root.railGap
+    anchors { left: true; right: true; bottom: true }
+    implicitHeight: root.themeKeysHeight + root.railGap
+    mask: Region {}
+  }
+  PanelWindow {
+    id: themeKeys
+    visible: root.themeKeysOn
+    screen: Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
+    color: "transparent"
+    WlrLayershell.namespace: "omarchy-tablet-rail"
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+    exclusionMode: ExclusionMode.Ignore
+    anchors { left: true; right: true; bottom: true }
+    // Between the rails, each of which keeps railGap to its screen edge and
+    // to the windows; this keeps the same gap to them and to the bottom.
+    margins {
+      left: (root.dual ? root.railSize + root.edgeGap : 0) + root.railGap
+      right: root.railSize + root.edgeGap + root.railGap
+      bottom: root.railGap
+    }
+    implicitHeight: root.themeKeysHeight
+    mask: Region { item: themeKeyRow }
+
+    Rectangle {
+      anchors.fill: parent
+      radius: Style.cornerRadius
+      color: Qt.alpha(Color.popups.background, Color.popups.background.a * root.railOpacity)
+      border.color: Color.popups.border
+      border.width: 2
+    }
+    Row {
+      id: themeKeyRow
+      readonly property bool tight: root.keySet.length > 10
+      anchors.centerIn: parent
+      spacing: tight ? 5 : 8
+      Repeater {
+        model: root.themeKeysOn ? root.keySet : []
+        KeyCap {
+          required property var modelData
+          corner: root.corner
+          label: modelData.l
+          pad: themeKeyRow.tight ? 14 : 22
+          labelSize: themeKeyRow.tight ? 12 : 13
+          tall: root.themeKeysHeight - 14
+          repeats: !!modelData.r
+          onPressedDown: root.click()
+          onHit: modelData.sudo ? root.askSudo() : (modelData.t ? root.typeLine(modelData.t) : root.sendKeys(modelData.k))
+        }
       }
     }
   }
