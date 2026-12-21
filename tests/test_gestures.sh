@@ -71,6 +71,18 @@ assert_eq "no room above: below"       "(574, 84)"   "$(py "m.menu_origin(700, 5
 assert_eq "kept on screen at the edge" "(1180, 310)" "$(py "m.menu_origin(1430, 400, $M)")"
 assert_eq "long press skips the keyboard" "True" "$(py '"wvkbd" in m.IGNORE_LAYERS')"
 
+# After a touch, the pointer leaves a browser for an empty stretch of the bar
+# (PARK POINTER): Hyprland's pointer motion at the next touch would otherwise
+# make Chrome drop its selection handles.
+PM="{'name': 'eDP-1', 'activeWorkspace': {'id': 1}}"
+PL="{'eDP-1': {'levels': {'2': [{'namespace': 'omarchy-bar', 'x': 0, 'y': 0, 'w': 1440, 'h': 30}]}}}"
+PC="[{'class': 'google-chrome', 'workspace': {'id': 1}, 'at': [6, 36], 'size': [1428, 918]}]"
+assert_eq "pointer on a browser: to the bar" "(432, 15)" "$(py "m.park_spot($PM, $PL, (700, 400), $PC, at=0.3)")"
+assert_eq "pointer off any window: stays"    "None"      "$(py "m.park_spot($PM, $PL, (2, 400), $PC)")"
+assert_eq "pointer on a terminal: stays"     "None"      "$(py "m.park_spot($PM, $PL, (700, 400), [dict($PC[0], **{'class': 'com.mitchellh.ghostty'})])")"
+assert_eq "fullscreen covers the bar: stays" "None"      "$(py "m.park_spot($PM, $PL, (700, 400), [dict($PC[0], at=[0, 0], size=[1440, 960])])")"
+assert_eq "no bar: stays"                    "None"      "$(py "m.park_spot($PM, {}, (700, 400), $PC)")"
+
 # One finger over a terminal: the direction a drag sets off in decides.
 assert_eq "inside the slop: undecided"   "None"   "$(py 'm.one_finger_intent(0.005, 0.010)')"
 assert_eq "straight down: scroll"        "scroll" "$(py 'm.one_finger_intent(0.002, 0.020)')"
