@@ -188,6 +188,8 @@ sudo tablet-pin confirm      # keep it; without this, install undoes itself afte
 | Four fingers up / down | Maximise / restore the focused window |
 | Hold one finger still | Copy / Paste / Select all menu beside the finger (not in browsers, which have their own) |
 
+After a touch on a browser, the pointer moves to an empty stretch of the bar. Otherwise the next touch also sends the browser a mouse movement, and Chrome then drops the selection handles you were about to drag. In a fullscreen browser the bar is covered, so the pointer stays and the handles may still drop.
+
 ### Terminals
 
 A terminal is a mouse program. Given a finger, Ghostty treats it as a mouse button going down wherever the pointer last was: a tap lands in the wrong place, and a scroll drags a selection behind it. A program that reads the mouse itself (herdr, tmux, anything with tabs to tap) makes both worse.

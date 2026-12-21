@@ -75,6 +75,18 @@ down and read the next touch as a pinch against them. Touch-aware apps must
 therefore never be shielded mid-touch; the cost is that a swipe's fingers still
 reach them (a swipe started on a video can tap it).
 
+PARK POINTER (2026-12-21). Chrome's touch selection handles (the two
+teardrops after a long press) could not be dragged: they vanished at the
+touch and the drag scrolled or deselected instead. Cause, from a
+WAYLAND_DEBUG trace: when a finger lands on the window the pointer rests on,
+Hyprland also sends that window a wl_pointer motion (or enter) at the
+pointer's position. Chrome reads it as a mouse in use and drops touch
+selection. With the pointer off the window the same drag works every time
+(Wayland and X11 alike). So when the last finger lifts, if the pointer is on
+a browser, it is moved onto an empty stretch of the bar (PARK_AT), where the
+next touch sends the browser nothing. Not when a window covers the bar
+(fullscreen): there is no free spot then.
+
 Runs as a user service (systemd/user/tablet-gestures.service).
 TABLET_GESTURES_DRYRUN=1 prints actions instead of running them.
 """
@@ -148,6 +160,9 @@ MENU_GAP = 34              # menu sits this far above the finger
 # Apps with a long-press menu of their own (substring of the window class).
 NATIVE_LONGPRESS = tuple(os.environ.get(
     "TABLET_GESTURES_NATIVE_LONGPRESS", "chrome,chromium,brave,firefox,zen,vivaldi").lower().split(","))
+# Where on the bar the pointer is parked after a touch on a browser, as a
+# fraction of the bar's width (see PARK POINTER in the header).
+PARK_AT = float(os.environ.get("TABLET_GESTURES_PARK_AT", "0.3"))
 
 
 def is_long_press(held, dx, dy, fired, hold=LONGPRESS, slop=LONGPRESS_SLOP):
@@ -707,6 +722,44 @@ def window_at(point, clients, workspace_id):
                                     c.get("focusHistoryID", 0)))
 
 
+def park_spot(mon, layers, cursor, clients, classes=NATIVE_LONGPRESS, at=PARK_AT):
+    """Where to put the pointer after a touch, or None to leave it.
+
+    Only when it rests on a browser (`classes`): then on the monitor's bar, at
+    fraction `at` of its width (an empty stretch between the workspaces and
+    the clock), unless a window covers that spot (a fullscreen one).
+    See PARK POINTER in the header."""
+    ws = (mon.get("activeWorkspace") or {}).get("id")
+    win = window_at(cursor, clients, ws)
+    cls = ((win or {}).get("class") or "").lower()
+    if not win or not any(n and n in cls for n in classes):
+        return None
+    level = ((layers or {}).get(mon.get("name", "")) or {}).get("levels") or {}
+    bars = [l for ls in level.values() for l in ls if l.get("namespace") == "omarchy-bar"]
+    if not bars:
+        return None
+    bar = bars[0]
+    spot = (int(bar["x"] + bar["w"] * at), int(bar["y"] + bar["h"] // 2))
+    if window_at(spot, clients, ws):
+        return None
+    return spot
+
+
+def park_pointer():
+    """Move the pointer off a browser after a touch (PARK POINTER)."""
+    if DRY:
+        print("PARK", flush=True)
+        return
+    try:
+        pos = json.loads(hyprctl("cursorpos", "-j") or "{}")
+        spot = park_spot(monitor(), json.loads(hyprctl("layers", "-j") or "{}"),
+                         (pos["x"], pos["y"]), json.loads(hyprctl("clients", "-j") or "[]"))
+        if spot:
+            hyprctl("dispatch", f"hl.dsp.cursor.move({{ x = {spot[0]}, y = {spot[1]} }})")
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+        pass
+
+
 def one_finger_intent(ux, uy, slop=ONE_FINGER_SLOP, dominance=ONE_FINGER_DOMINANCE):
     """What a one-finger drag that has moved (ux, uy) (user frame, fraction of
     each axis) over a terminal is: "scroll" (clearly vertical), "select"
@@ -1241,6 +1294,7 @@ def run(node):
                             if one == "select" or selecting:
                                 MENU.show(x1 / xr, y1 / yr)
                         SELECT.end()                       # never leave the button down
+                        threading.Thread(target=park_pointer, daemon=True).start()
                         start, peak, scroll = {}, 0, None
                         began, pressed, selecting, one = None, False, False, None
                         covered = False
