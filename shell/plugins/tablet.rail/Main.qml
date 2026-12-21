@@ -350,7 +350,7 @@ Item {
   // `tablet-mode keys auto|always|off`: with the apps that have a set (the
   // default), always (the terminal set stands in elsewhere), or never.
   property string keysPref: "auto"
-  readonly property var terminalApps: ["com.mitchellh.ghostty", "foot", "footclient", "alacritty", "kitty", "org.wezfurlong.wezterm"]
+  readonly property var terminalApps: ["com.mitchellh.ghostty", "foot", "footclient", "alacritty", "kitty", "org.wezfurlong.wezterm", "herdr-app"]
   // The focused app's id. Kept through the moments when nothing has focus (a
   // menu opening), or the strip, and every window with it, would jump.
   property string focusedApp: ""
@@ -358,6 +358,7 @@ Item {
   onActiveTopChanged: if (activeTop && activeTop.appId) focusedApp = String(activeTop.appId).toLowerCase()
   readonly property string keyContext: {
     var app = focusedApp
+    if (app === "herdr-app") return "herdr"
     if (terminalApps.indexOf(app) >= 0) return "terminal"
     if (/chrome|chromium|brave|firefox|zen|vivaldi|librewolf/.test(app)) return "browser"
     return ""
@@ -576,6 +577,17 @@ Item {
       // (`Defaults timestamp_type=global`); with sudo's default, a timer per
       // terminal, it refreshes only that pop-up's own.
       { l: "sudo", sudo: true }
+    ],
+    // Herdr (herdr-app): its terminals get the terminal keys, sudo aside
+    // (its spaces may be on other machines), and its window the keys that
+    // have nothing to tap: tabs, the next agent, zooming the pane and the
+    // sidebar. From Herdr's own keys.json defaults; nothing that closes.
+    herdr: [
+      { l: "Esc", k: [1] }, { l: "Tab", k: [15] }, { l: "\u21e7Tab", k: [42, 15] }, { l: "Ctrl C", k: [29, 46] },
+      { l: "\u2190", k: [105], r: true }, { l: "\u2191", k: [103], r: true }, { l: "\u2193", k: [108], r: true }, { l: "\u2192", k: [106], r: true },
+      { l: "1", k: [2] }, { l: "2", k: [3] }, { l: "3", k: [4] }, { l: "/", k: [53] }, { l: "\u232b", k: [14], r: true },
+      { l: "Prev tab", k: [56, 105] }, { l: "Next tab", k: [56, 106] }, { l: "New tab", k: [29, 42, 20] },
+      { l: "Next agent", k: [56, 42, 108] }, { l: "Zoom", k: [29, 42, 44] }, { l: "Sidebar", k: [29, 42, 48] }
     ],
     browser: [
       { l: "Forward", k: [56, 106] }, { l: "Reload", k: [29, 19] },

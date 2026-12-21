@@ -143,6 +143,7 @@ Choose one in the settings panel (the cog at the top of the left rail), or with 
 | Focused | Keys |
 |---|---|
 | A terminal | Esc, Tab, Shift+Tab, Ctrl+C, the four arrows, 1 2 3, /, Backspace, and **sudo**, which opens a small floating terminal running `sudo -v` and brings up the keyboard for the password (useful where sudo's password timer is shared by all terminals, `timestamp_type=global`) |
+| Herdr | The terminal keys without sudo, then Prev tab, Next tab, New tab, Next agent, Zoom (the pane) and Sidebar: Herdr's own shortcuts (Alt+Left/Right, Ctrl+Shift+T, Alt+Shift+Down, Ctrl+Shift+Z, Ctrl+Shift+B) |
 | A browser | Forward, reload, previous tab, next tab, new tab, close tab, reopen closed tab, address bar, find |
 
 It appears with those apps and goes away with others (`tablet-mode keys auto`, the default); `always` keeps it up everywhere, `off` never shows it. It takes 36 px of height while it is up.
