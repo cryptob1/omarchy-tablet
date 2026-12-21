@@ -114,7 +114,7 @@ def mic_state():
 # Window classes that are terminals (as in bin/tablet-gestures).
 TERMINALS = set(os.environ.get(
     "TABLET_GESTURES_SCROLL_CLASSES",
-    "com.mitchellh.ghostty,foot,footclient,alacritty,kitty,org.wezfurlong.wezterm").lower().split(","))
+    "com.mitchellh.ghostty,foot,footclient,alacritty,kitty,org.wezfurlong.wezterm,herdr-app").lower().split(","))
 
 
 def focused_is_terminal():

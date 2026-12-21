@@ -121,7 +121,7 @@ FLING_TAU, FLING_MAX, FLING_TICK = 0.33, 3.0, 0.016
 # drag (text selection) instead of scrolling. Touch-aware apps are left alone.
 SCROLL_CLASSES = set(os.environ.get(
     "TABLET_GESTURES_SCROLL_CLASSES",
-    "com.mitchellh.ghostty,foot,footclient,alacritty,kitty,org.wezfurlong.wezterm").lower().split(","))
+    "com.mitchellh.ghostty,foot,footclient,alacritty,kitty,org.wezfurlong.wezterm,herdr-app").lower().split(","))
 SHIELD_MAX = 8.0         # s; a shield older than this is dropped no matter what
 DRY = os.environ.get("TABLET_GESTURES_DRYRUN") == "1"
 # Touched whenever a finger is on the glass (at most once a second). The
