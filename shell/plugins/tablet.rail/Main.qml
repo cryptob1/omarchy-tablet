@@ -1166,7 +1166,43 @@ Item {
     command: [root.home + "/.local/bin/tablet-touch", "command-check"]
     stdout: SplitParser { onRead: (line) => root.hasCommand = String(line).trim() === "yes" }
   }
-  onSettingsOpenChanged: if (settingsOpen) commandProbe.running = true     // a backend installed since
+  onSettingsOpenChanged: if (settingsOpen) { commandProbe.running = true; buttonProbe.running = true }
+
+  // THE RAIL BUTTON. One button at the foot of the right rail that does what
+  // you choose in the settings (`tablet-mode button`): nothing (it is hidden),
+  // Exposé's window overview, a screenshot, or your own
+  // ~/.config/tablet-mode/button-command. bin/tablet-mode runs the action, so
+  // a tap here only says "pressed". Must match BUTTON_ACTIONS there.
+  readonly property var buttonActions: [
+    { v: "off", l: "Off" }, { v: "expose", l: "Exposé", g: "\udb81\udd70" },
+    { v: "screenshot", l: "Screenshot", g: "\udb80\udd00" }, { v: "custom", l: "Custom", g: "\udb81\udcce" }]
+  property string buttonPref: "off"
+  property var buttonAvail: ["off"]                // what `tablet-mode button-check` says can work here
+  readonly property string buttonAction: buttonPref.trim()
+  readonly property bool buttonOn: buttonAction !== "off" && buttonAvail.indexOf(buttonAction) >= 0
+  readonly property string buttonGlyph: {
+    for (const a of buttonActions) if (a.v === buttonAction) return a.g || ""
+    return ""
+  }
+  function setButton(v) { buttonPref = v; run([home + "/.local/bin/tablet-mode", "button", v]) }
+  function buttonTapped() { run([home + "/.local/bin/tablet-mode", "button-press"]) }
+  Process {
+    id: buttonProbe
+    running: true
+    command: [root.home + "/.local/bin/tablet-mode", "button-check"]
+    property var found: []
+    onStarted: found = []
+    stdout: SplitParser { onRead: (line) => buttonProbe.found.push(String(line).trim()) }
+    onExited: root.buttonAvail = found.length ? found : ["off"]
+  }
+  FileView {
+    path: root.stateDir + "/button"
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+    onLoaded: root.buttonPref = text()
+    onLoadFailed: root.buttonPref = "off"
+  }
   function micPress() { Quickshell.execDetached([home + "/.local/bin/tablet-touch", "mic-press"]) }
   function micRelease() { Quickshell.execDetached([home + "/.local/bin/tablet-touch", "mic-release"]) }
 
@@ -3000,6 +3036,18 @@ Item {
           glyph: "󰓡"
           onTapped: root.run([root.home + "/.local/bin/tablet-touch", "next-window"])
         }
+
+        // The rail button (see THE RAIL BUTTON): whatever you chose for it,
+        // in the corner, last under the thumb.
+        TouchButton {
+          skin: root.skin
+          corner: root.corner
+          onPressedDown: root.click()
+          Layout.alignment: Qt.AlignCenter
+          visible: root.buttonOn
+          glyph: root.buttonGlyph
+          onTapped: root.buttonTapped()
+        }
       }
 
       // UPRIGHT. One row along the bottom could not hold sixteen controls in 900
@@ -4737,13 +4785,16 @@ Item {
                 { v: "split", l: "Split (thumbs)" }, { v: "full", l: "Full width" }] },
             { key: "keys", title: "Key strip", options: [
                 { v: "auto", l: "For the app" }, { v: "always", l: "Always" }, { v: "off", l: "Off" }] },
+            { key: "button", title: "Rail button", narrow: true, options: root.buttonActions.map(a => (
+                { v: a.v, l: a.l, off: root.buttonAvail.indexOf(a.v) < 0 })) },
             { key: "rails", title: "Rails", options: [{ v: "both", l: "Both sides" }, { v: "right", l: "Right only" }] },
             { key: "sounds", title: "Button sounds", options: [{ v: "on", l: "On" }, { v: "off", l: "Off" }] }
           ]
           RowLayout {
             id: sw2
             required property var modelData
-            readonly property string current: modelData.key === "hide" ? String(Math.round(root.railHideMs / 1000))
+            readonly property string current: modelData.key === "button" ? (root.buttonOn ? root.buttonAction : "off")
+              : modelData.key === "hide" ? String(Math.round(root.railHideMs / 1000))
               : modelData.key === "keys" ? (["always", "off"].indexOf(root.keysPref.trim()) >= 0 ? root.keysPref.trim() : "auto")
               : modelData.key === "topbar" ? (root.topbarPref.trim() === "show" ? "show" : "hide")
               : modelData.key === "size" ? (root.compact ? "compact" : "roomy")
@@ -4783,6 +4834,7 @@ Item {
                     else if (sw2.modelData.key === "edge") root.setEdge(parent.modelData.v)
                     else if (sw2.modelData.key === "rotation") root.setRotation(parent.modelData.v)
                     else if (sw2.modelData.key === "rails") root.setRails(parent.modelData.v)
+                    else if (sw2.modelData.key === "button") root.setButton(parent.modelData.v)
                     else root.setSounds(parent.modelData.v)
                   }
                 }
