@@ -350,7 +350,7 @@ Item {
   // `tablet-mode keys auto|always|off`: with the apps that have a set (the
   // default), always (the terminal set stands in elsewhere), or never.
   property string keysPref: "auto"
-  readonly property var terminalApps: ["com.mitchellh.ghostty", "foot", "footclient", "alacritty", "kitty", "org.wezfurlong.wezterm"]
+  readonly property var terminalApps: ["com.mitchellh.ghostty", "foot", "footclient", "alacritty", "kitty", "org.wezfurlong.wezterm", "herdr-app"]
   // The focused app's id. Kept through the moments when nothing has focus (a
   // menu opening), or the strip, and every window with it, would jump.
   property string focusedApp: ""
