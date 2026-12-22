@@ -44,7 +44,7 @@ Reactions:
     tablet-mode topbar hide|show     Omarchy's top bar: tucked away until the clock key
                                      is tapped (the default), or always there
     tablet-mode sounds on|off        a soft tap as a rail button goes down
-    tablet-mode button <action>      the button at the foot of the right rail: off (the
+    tablet-mode button <action>      the button above the keyboard on the right rail: off (the
                                      default), expose (Exposé's window overview, needs the
                                      expose.window-overview shell plugin), screenshot, or
                                      custom (runs ~/.config/tablet-mode/button-command)

@@ -1168,7 +1168,7 @@ Item {
   }
   onSettingsOpenChanged: if (settingsOpen) { commandProbe.running = true; buttonProbe.running = true }
 
-  // THE RAIL BUTTON. One button at the foot of the right rail that does what
+  // THE RAIL BUTTON. One button low on the right rail that does what
   // you choose in the settings (`tablet-mode button`): nothing (it is hidden),
   // Exposé's window overview, a screenshot, or your own
   // ~/.config/tablet-mode/button-command. bin/tablet-mode runs the action, so
@@ -3013,6 +3013,18 @@ Item {
           onHeld: root.goForward()
         }
 
+        // The rail button (see THE RAIL BUTTON): whatever you chose for it,
+        // just above the keyboard's.
+        TouchButton {
+          skin: root.skin
+          corner: root.corner
+          onPressedDown: root.click()
+          Layout.alignment: Qt.AlignCenter
+          visible: root.buttonOn
+          glyph: root.buttonGlyph
+          onTapped: root.buttonTapped()
+        }
+
         TouchButton {
 
           skin: root.skin
@@ -3035,18 +3047,6 @@ Item {
           visible: !root.dual      // two rails: with the other window button, on the left
           glyph: "󰓡"
           onTapped: root.run([root.home + "/.local/bin/tablet-touch", "next-window"])
-        }
-
-        // The rail button (see THE RAIL BUTTON): whatever you chose for it,
-        // in the corner, last under the thumb.
-        TouchButton {
-          skin: root.skin
-          corner: root.corner
-          onPressedDown: root.click()
-          Layout.alignment: Qt.AlignCenter
-          visible: root.buttonOn
-          glyph: root.buttonGlyph
-          onTapped: root.buttonTapped()
         }
       }
 

@@ -72,8 +72,8 @@ The left thumb moves you around (windows, back, apps, media); the right thumb pu
 | Command | Hold and say what you want done: "open the browser", "next tab", "what's the battery at", "remind me to...". It is handed to the voice assistant as a command, never typed, and the answer is spoken. Shown when you give it an assistant to hand the words to: two executables, `~/.config/tablet-mode/command-press` (run when the finger lands) and `command-release` (run when it lifts). |
 | Enter | Sends Enter to the focused app: sends what you just said. |
 | Paste | Pastes into the focused app; hold to copy instead. Uses the terminal's own shortcuts in a terminal. On the typing side, with the mic, Enter and the keyboard. |
+| Your button | Off by default. Choose what it does under "Rail button" in the settings panel, or with `tablet-mode button`: see [Your button](#your-button). Just above the keyboard. |
 | Keyboard | Shows or hides the on-screen keyboard. |
-| Your button | Off by default. Choose what it does under "Rail button" in the settings panel, or with `tablet-mode button`: see [Your button](#your-button). In the corner, last under the thumb. |
 
 **Left rail**, top to bottom:
 
@@ -177,7 +177,7 @@ sudo tablet-pin confirm      # keep it; without this, install undoes itself afte
 
 **Load.** Five small gauges at the right end of the bottom band, each with its figure and a lit bar: processor, memory, disk (how full the root filesystem is), battery, and the watts going out of (or into) the battery. Processor and memory turn the look's warning colour above 85%, the disk above 90%, the battery below 15%.
 
-<a id="your-button"></a>**Your button.** One button at the foot of the right rail is yours to choose, under "Rail button" in the settings panel or with `tablet-mode button <choice>`:
+<a id="your-button"></a>**Your button.** One button on the right rail, just above the keyboard, is yours to choose, under "Rail button" in the settings panel or with `tablet-mode button <choice>`:
 
 | Choice | Does |
 |---|---|
