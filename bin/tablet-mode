@@ -44,6 +44,12 @@ Reactions:
     tablet-mode topbar hide|show     Omarchy's top bar: tucked away until the clock key
                                      is tapped (the default), or always there
     tablet-mode sounds on|off        a soft tap as a rail button goes down
+    tablet-mode button <action>      the button above the keyboard on the right rail: off (the
+                                     default), expose (Exposé's window overview, needs the
+                                     expose.window-overview shell plugin), screenshot, or
+                                     custom (runs ~/.config/tablet-mode/button-command)
+    tablet-mode button-press         what that button does when tapped (run by the rail)
+    tablet-mode button-check         the actions that can be chosen here, one per line
     tablet-mode dictation on|off     show the mic button at all (needs a dictation
                                      backend: see `tablet-touch` DICTATION)
     tablet-mode watch                detachable-keyboard detector (user service)
@@ -62,6 +68,43 @@ STATE_DIR = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/
 CONF_HOME = os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config"))
 CONF_DIR = os.path.join(CONF_HOME, "tablet-mode")
 BIN = os.path.expanduser("~/.local/bin/")
+
+# The rail's own button (`tablet-mode button`): what each choice runs. "custom"
+# is the user's own executable, ~/.config/tablet-mode/button-command.
+# Must match buttonActions in shell/plugins/tablet.rail/Main.qml.
+BUTTON_ACTIONS = ("off", "expose", "screenshot", "custom")
+EXPOSE_PLUGIN = "expose.window-overview"
+
+
+def button_command(action, conf_dir=None):
+    """The command the rail button runs for `action`, or None when it runs nothing."""
+    if action == "expose":
+        return ["omarchy-shell", "expose", "toggle"]
+    if action == "screenshot":
+        return ["omarchy", "capture", "screenshot", "fullscreen", "save"]
+    if action == "custom":
+        path = os.path.join(conf_dir or CONF_DIR, "button-command")
+        return [path] if os.access(path, os.X_OK) else None
+    return None
+
+
+def button_available(conf_dir=None, plugins_dir=None):
+    """The actions that would do something on this machine, in settings order."""
+    plugins = plugins_dir or os.path.join(CONF_HOME, "omarchy", "plugins")
+    out = ["off"]
+    if os.path.isfile(os.path.join(plugins, EXPOSE_PLUGIN, "manifest.json")):
+        out.append("expose")
+    out.append("screenshot")
+    if button_command("custom", conf_dir):
+        out.append("custom")
+    return out
+
+
+def button_press():
+    cmd = button_command(read(os.path.join(STATE_DIR, "button"), "off"))
+    if cmd:
+        subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
 
 
 def read(path, default):
@@ -392,6 +435,12 @@ def main():
         bar_room(cmd[1] == "on")           # likewise
     elif cmd[0] == "rotate" and len(cmd) == 2:
         rotate(cmd[1])
+    elif cmd[0] == "button" and len(cmd) == 2 and cmd[1] in BUTTON_ACTIONS:
+        write(os.path.join(STATE_DIR, "button"), cmd[1])
+    elif cmd[0] == "button-press":
+        button_press()
+    elif cmd[0] == "button-check":
+        print("\n".join(button_available()))
     elif cmd[0] == "dictation" and len(cmd) == 2 and cmd[1] in ("on", "off"):
         write(os.path.join(STATE_DIR, "dictation"), cmd[1])
     elif cmd[0] == "watch":
